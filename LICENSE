@@ -1,0 +1,14 @@
+Virtual H&E GI: CycleGAN training package
+
+Copyright (c) 2026 the authors of the Virtual H&E GI project.
+All rights reserved.
+
+This code is provided for training by invited collaborators of the project.
+No other use, copying, modification or redistribution is permitted without
+written permission from the authors.
+
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. THE AUTHORS ARE NOT LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM ITS USE.
+
+This license does not cover model_pkg/third_party. Those files keep their own
+license; see THIRD_PARTY.md.
