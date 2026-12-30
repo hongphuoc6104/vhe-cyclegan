@@ -1,117 +1,119 @@
 # Nhuộm H&E ảo sinh thiết tiêu hóa: CycleGAN
 
-Gói này train mô hình CycleGAN, một trong bốn mô hình của đề tài (Virtual H&E GI). Mỗi mô hình có một repo riêng.
+Gói `vhe-cyclegan` train mô hình CycleGAN, một trong bốn mô hình của đề tài (Virtual H&E GI). Mỗi mô hình có một kho mã nguồn (repo) riêng.
 
 ## Mô hình
 
-CycleGAN chuyển ảnh chưa nhuộm (`tho`) thành ảnh H&E ảo (`he`) mà không cần ảnh ghép cặp. Mã gốc là của tác giả CycleGAN, xem [THIRD_PARTY.md](THIRD_PARTY.md).
+CycleGAN chuyển ảnh mô chưa nhuộm (ký hiệu trong dữ liệu là `tho`) thành ảnh nhuộm H&E ảo (Hematoxylin và Eosin, ký hiệu là `he`), học từ hai tập ảnh không ghép cặp (không cần chụp trùng vị trí) nhờ ràng buộc chu trình hai chiều. Mã nguồn dựa trên bản gốc của tác giả CycleGAN; nguồn và giấy phép xem [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Cần train 5 fold, chia theo bệnh nhân. Mỗi fold train từ đầu 41.000 bước, batch 4, ảnh 384 × 384, float32. Mọi thiết lập đã khóa. Xin đừng đổi, kể cả khi thiếu bộ nhớ, vì bốn mô hình phải được so sánh công bằng.
+Mỗi fold train 41.000 bước, cỡ lô (batch, số ảnh xử lý mỗi bước) là 4, tốc độ học 2e-4 giữ nguyên nửa đầu rồi giảm đều về 0. Mỗi fold xuất 8 tệp mạng sinh (mạng tạo ảnh H&E ảo) tại các bước 10.250, 20.500, 30.750 và 41.000; mỗi mốc gồm một bản trung bình trượt (`ema`, làm mượt trọng số qua các bước) và một bản tại đúng bước đó (`raw`).
 
-Mỗi fold cho 8 tệp mạng sinh: ở các bước 10.250, 20.500, 30.750 và 41.000, mỗi bước một bản `ema` và một bản `raw`.
+Cả bốn mô hình trong đề tài đều train từ đầu trên cùng 5 phần dữ liệu chia theo bệnh nhân (5 fold, từ 0 đến 4), cùng bộ ảnh 384 × 384 điểm ảnh và số thực 32-bit (`float32`). Mọi thiết lập đã khóa giống nhau ở cả 5 fold để phép so sánh giữa bốn mô hình được công bằng; xin đừng sửa thiết lập hay giảm batch kể cả khi thiếu bộ nhớ.
 
 ## Máy cần có
 
-- Mac Studio chip Apple, macOS 14 trở lên, Python 3.12 bản arm64. Máy Linux có GPU NVIDIA cũng chạy được.
-- Đĩa trống khoảng 150 GB cho dữ liệu 5 fold, tính cả tệp tải về (bốn gói dùng chung), cộng 10 GB cho kết quả của gói này.
-- Bộ nhớ: trên GPU A100, mô hình này dùng cao nhất gần 28 GB. Trên Mac chưa đo; `kiem_tra.py` sẽ đo.
-
-| Bộ nhớ của Mac | Chạy được gì |
-|---|---|
-| 32 GB | Không đủ: macOS chỉ cho GPU dùng một phần bộ nhớ |
-| 64 GB | Riêng mô hình này |
-| 96 GB | Riêng mô hình này, còn dư; không đủ cho cả bốn mô hình cùng lúc |
-| 256 GB | Cả bốn mô hình cùng lúc (tổng khoảng 125 GB khi đo trên A100) |
-
-**Thời gian:** trên A100, mỗi fold mất 4,8 giờ khi chạy một mình. Chưa có số đo trên Mac. Bốn mô hình chạy cùng lúc phải chia nhau GPU, nên mỗi mô hình sẽ chậm hơn khi chạy riêng.
-
-Máy Mac ít bộ nhớ (16 đến 24 GB) chỉ dùng để thử mã: làm theo [THU_TREN_MAC_IT_BO_NHO.md](THU_TREN_MAC_IT_BO_NHO.md), không theo các bước dưới đây.
+- Máy Mac chip Apple (như Mac Studio), macOS 14.0 trở lên, Python 3.12 bản `arm64` (chạy gốc trên chip Apple, không qua trình giả lập Intel Rosetta). Máy Linux có GPU NVIDIA (CUDA) cũng chạy được.
+- Bộ nhớ riêng của gói này: trên GPU A100 dùng cao nhất gần 28 GB (`kiem_tra.py` yêu cầu tối thiểu 28 GB bộ nhớ GPU khả dụng và sẽ đo trực tiếp trên Mac).
+- Bộ nhớ khi chạy chung: cả bốn mô hình chạy cùng lúc cần tổng cộng khoảng 170 GB bộ nhớ GPU (ước tính; macOS chỉ cấp cho GPU một phần RAM của máy). Nếu `kiem_tra.py` hoặc nhật ký `log.jsonl` cho thấy thiếu bộ nhớ, hãy đóng bớt ứng dụng khác hoặc chạy ít mô hình hơn cùng lúc, tuyệt đối không giảm batch.
+- Ổ đĩa trống: dữ liệu 5 fold sau giải nén vào `../vhe-data` chiếm khoảng 95 GB (88,3 GiB, bốn gói dùng chung). Khi giải nén, `tai_du_lieu.py` yêu cầu ổ chứa `../vhe-data` còn trống ít nhất 5 lần tổng dung lượng các tệp `.tar` chưa giải nén (hoặc 6 lần một tệp `.tar` khi đọc từ `.zip`), tính theo GiB (`1 GiB = 1024³ byte`); khi train, mỗi gói cần thêm ít nhất 10 GiB trống cho `runs` và `results` (bốn gói là 40 GiB, cộng bốn thư mục `.venv`, tổng cộng nên có từ 200 GB trống trở lên trước khi tải).
+- Mạng Internet: chỉ cần khi cài thư viện và tải dữ liệu; khi train không cần mạng.
+- Nguồn điện và cập nhật: giữ máy Mac cắm điện liên tục và tắt chế độ tự khởi động lại để cập nhật macOS trong suốt thời gian giải nén và train.
+- Thời gian tham khảo: trên GPU A100, mỗi fold của gói này mất 4,8 giờ khi chạy riêng; thời gian trên Mac chưa đo, `kiem_tra.py` sẽ ước tính trực tiếp trên máy.
 
 ## Cài đặt
 
-Đặt bốn repo cạnh nhau trong cùng một thư mục. Mở Terminal trong thư mục `vhe-cyclegan`:
+Cần Python 3.12 bản `arm64` cho chip Apple (tải bộ cài macOS từ `python.org` hoặc chạy `brew install python@3.12`). Mở Terminal tại một thư mục cha chung và tải cả bốn repo đặt cạnh nhau (chỉ làm một lần để dùng chung `../vhe-data`):
 
 ```bash
+git clone https://github.com/hongphuoc6104/vhe-cyclegan
+git clone https://github.com/hongphuoc6104/vhe-cut
+git clone https://github.com/hongphuoc6104/vhe-gcgan
+git clone https://github.com/hongphuoc6104/vhe-proposed
+```
+
+Mỗi gói có môi trường ảo (`.venv`, thư mục thư viện Python riêng). Bốn gói dùng chung cùng một `requirements.lock`, nên có thể tùy chọn tái sử dụng một `.venv` chung thay vì tạo bốn thư mục riêng. Vào thư mục `vhe-cyclegan` để tạo môi trường và cài thư viện:
+
+```bash
+cd vhe-cyclegan
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.lock
 ```
 
-Nếu chưa có Python 3.12: `brew install python@3.12`. Mỗi lần mở Terminal mới, chạy lại `source .venv/bin/activate`.
+Mỗi lần mở cửa sổ Terminal mới, đều phải `cd` vào thư mục `vhe-cyclegan` và chạy `source .venv/bin/activate` trước khi gõ lệnh `python`.
 
 ## Kiểm tra máy
 
-Chạy được ngay, chưa cần dữ liệu:
+Chạy được ngay sau khi cài đặt, chưa cần tải dữ liệu:
 
 ```bash
 python kiem_tra.py --gia-lap
 ```
 
-Lệnh này kiểm tra thư viện, so kết quả GPU với CPU, train thử vài bước, lưu, chạy tiếp, rồi ước tính thời gian. Chỉ train khi thấy `KẾT LUẬN: ĐẠT`. Nếu chưa đạt, gửi lại tệp `logs/kiem_tra.json`.
-
-Muốn biết thời gian khi chạy cả bốn mô hình, chạy lệnh này ở bốn cửa sổ cùng lúc.
+Lệnh này kiểm tra thư viện, đối chiếu kết quả GPU với CPU, train thử 12 bước bằng ảnh giả lập, kiểm tra lưu và chạy tiếp, ước tính thời gian rồi ghi `logs/kiem_tra.json`. Chỉ train thật khi thấy dòng `KẾT LUẬN: ĐẠT, có thể train.` Xin gửi lại tệp `logs/kiem_tra.json` của cả bốn gói (đặt kèm tên gói) cho nhóm trước khi train thật.
 
 ## Tải dữ liệu
 
-Tải toàn bộ tệp (gồm cả `SHA256SUMS.txt`) từ đường dẫn được gửi riêng, để trong thư mục `Downloads` hoặc `../vhe-data`, không cần giải nén. Rồi chạy:
+1. Mở Google Drive bằng tài khoản đã nhận chia sẻ, vào **Được chia sẻ với tôi**, mở thư mục `Virtual_HE_GI`.
+2. Tải toàn bộ thư mục về máy (gồm `fold_0_trainval.tar` đến `fold_4_trainval.tar` và `SHA256SUMS.txt`). Nếu Google tách thành nhiều tệp `.zip` có tên bắt đầu bằng `Virtual_HE_GI`, tải hết và để nguyên trực tiếp trong `Downloads` (không cần giải nén, không đổi tên).
+3. Ở một gói bất kỳ (đã bật `source .venv/bin/activate`), chạy một lần cho cả bốn gói:
 
 ```bash
 python tai_du_lieu.py
-python kiem_tra.py
 ```
 
-Nếu để dữ liệu ở chỗ khác, chỉ rõ thư mục: `python tai_du_lieu.py --tu /đường/dẫn/thư-mục`.
-
-Dữ liệu sau khi kiểm tra và giải nén nằm ở `../vhe-data`. Bốn gói dùng chung thư mục này, nên chỉ cần tải và chạy `tai_du_lieu.py` một lần, ở một gói bất kỳ.
-
-Dữ liệu chỉ có phần train và val. Ảnh test không được gửi kèm. Xin không chia sẻ dữ liệu.
+Lệnh này tự tìm dữ liệu trong `Downloads` hoặc Google Drive cài trên máy, kiểm tra mã toàn vẹn `SHA-256` từ `SHA256SUMS.txt` rồi giải nén cả 5 fold vào `../vhe-data` (mỗi fold vài phút; nếu thiếu fold sẽ báo rõ, nếu đặt tệp ở nơi khác thì thêm `--tu ĐƯỜNG_DẪN`, nếu muốn lưu sang ổ đĩa khác thì đặt `"data_dir"` trong `config.json` theo `config.example.json`). Muốn kiểm tra thêm gói hiện tại trên dữ liệu thật của fold 0, có thể chạy `python kiem_tra.py`. Khi cả 5 fold đã báo `ĐẠT: dữ liệu fold ... đã sẵn sàng.`, có thể xóa thủ công các tệp `.zip`/`.tar` trong `Downloads` (giữ nguyên `../vhe-data`). Dữ liệu chỉ có tập train và val, không có ảnh test; xin không chia sẻ dữ liệu.
 
 ## Train
 
-Train cả 5 fold, lần lượt từng fold:
+Train lần lượt cả 5 fold (lệnh sẽ kiểm tra đủ dữ liệu 5 fold trước khi bắt đầu):
 
 ```bash
 python chay_tat_ca.py
 ```
 
-Hoặc chỉ một fold (0 đến 4):
+Hoặc chỉ train một fold (0 đến 4):
 
 ```bash
 python train.py --fold 0
 ```
 
-Để train bốn mô hình cùng lúc, mở bốn cửa sổ Terminal, mỗi cửa sổ một gói, và chạy `python chay_tat_ca.py` trong từng cửa sổ.
+Để train bốn mô hình cùng lúc, mở bốn cửa sổ Terminal; ở mỗi cửa sổ `cd` vào một gói, chạy `source .venv/bin/activate`, rồi chạy `python chay_tat_ca.py`. Bốn mô hình chia nhau cùng một GPU nên mỗi mô hình chạy chậm hơn khi chạy riêng.
 
-Kết quả nằm trong `runs/fold_0` đến `runs/fold_4`. Tiến độ in ra mỗi 500 bước và ghi vào `log.jsonl` mỗi 50 bước.
+Kết quả nằm trong `runs/fold_0` đến `runs/fold_4`; nhật ký ghi vào `runs/fold_k/log.jsonl` sau mỗi 50 bước (xem tiến độ fold 0 khi đã chạy: `tail -f runs/fold_0/log.jsonl`).
 
 ## Chạy tiếp khi bị ngắt
 
-Chạy lại đúng lệnh cũ. Fold đã xong được bỏ qua, fold dở chạy tiếp từ lần lưu gần nhất.
+Khi bị ngắt hoặc sau khi máy khởi động lại, mở Terminal, `cd` vào thư mục `vhe-cyclegan`, chạy `source .venv/bin/activate`, rồi chạy lại đúng lệnh cũ (`python chay_tat_ca.py` hoặc `python train.py --fold ...`). Fold đã xong được bỏ qua, fold đang dở tự chạy tiếp từ bản lưu tạm (checkpoint) gần nhất.
 
-Chương trình lưu sau mỗi 500 bước hoặc 15 phút, tùy cái nào đến trước. Muốn dừng, nhấn `Ctrl+C` một lần và chờ dòng báo đã lưu.
+Chương trình tự lưu checkpoint (`latest.pt` và bản dự phòng `latest_previous.pt`) sau mỗi 500 bước hoặc 15 phút, tùy mốc nào đến trước.
 
-Khi đang train dở, xin đừng sửa mã, cập nhật repo, đổi dữ liệu hoặc xóa `latest.pt` và `latest_previous.pt`.
+Muốn dừng chủ động, nhấn `Ctrl+C` đúng một lần và chờ dòng báo đã lưu xong. Khi đang train dở, xin đừng sửa mã nguồn, cập nhật repo, đổi dữ liệu hoặc xóa tệp trong `runs`.
 
 ## Gửi kết quả về
 
-Sau khi một fold xong:
+Chỉ đóng gói những fold đã train xong hoàn toàn (màn hình đã báo `HOÀN TẤT: fold ...` hoặc `XONG CẢ 5 FOLD`, và trong `runs/fold_k` đã có `TRAIN_DONE.json`; nếu chạy sớm trên fold còn dở, lệnh sẽ tự báo lỗi và dừng trừ khi thêm --chua-xong):
 
 ```bash
 python dong_goi_ket_qua.py --fold 0
 ```
 
-Làm tương tự với fold 1, 2, 3, 4. Gửi lại các tệp trong thư mục `results`, gồm cả tệp `.sha256`. Gói kết quả không chứa ảnh bệnh nhân.
+Làm tương tự cho các fold đã hoàn tất khác (`1`, `2`, `3`, `4`), rồi gửi về các cặp tệp `vhe-cyclegan_fold<k>_ket_qua.tar.gz` và `.tar.gz.sha256` (mã kiểm tra toàn vẹn) tương ứng trong thư mục `results`. Gói kết quả không chứa ảnh bệnh nhân; xin giữ thư mục `runs` đến khi nhóm xác nhận đã nhận đủ.
+
+Bên trong mỗi gói `.tar.gz` hoàn tất có 8 tệp mạng sinh: `gen_010250_ema.pt`, `gen_010250_raw.pt`, `gen_020500_ema.pt`, `gen_020500_raw.pt`, `gen_030750_ema.pt`, `gen_030750_raw.pt`, `gen_041000_ema.pt`, `gen_041000_raw.pt`.
 
 ## Lỗi thường gặp
 
 | Thông báo | Cách xử lý |
 |---|---|
-| Python chạy qua Rosetta, hoặc không tìm thấy GPU | Cài Python 3.12 bản arm64, xóa `.venv`, cài lại |
-| Sai phiên bản thư viện | Chạy lại `python -m pip install -r requirements.lock` |
-| `PYTORCH_ENABLE_MPS_FALLBACK` đang bật | `unset PYTORCH_ENABLE_MPS_FALLBACK` |
-| Phép tính không đạt | Cập nhật macOS, chạy lại `kiem_tra.py`; nếu vẫn lỗi, gửi `logs/kiem_tra.json` |
-| Hết bộ nhớ (`out of memory`) | Đóng bớt ứng dụng hoặc chạy ít mô hình cùng lúc hơn, rồi chạy lại lệnh cũ. Không giảm batch |
-| Sai SHA-256, hoặc thiếu dữ liệu một fold | Tải lại tệp của fold đó rồi chạy lại `python tai_du_lieu.py`; nếu vẫn sai, báo cho nhóm |
-| `DỪNG: loss hoặc trọng số không còn hữu hạn` | Không đổi thiết lập. Gửi `log.jsonl` và `non_finite.json` trong thư mục của fold |
-| Từ chối vì thiết lập, dữ liệu hoặc mã đã thay đổi | Khôi phục đúng bản ban đầu, rồi chạy lại |
-| Mọi checkpoint đều hỏng | Giữ nguyên thư mục fold và báo cho nhóm |
+| `command not found: python` hoặc `cần 3.12.x` | `cd` vào thư mục gói và chạy `source .venv/bin/activate`; nếu tạo nhầm bản Python thì xóa `.venv` và tạo lại bằng `python3.12` |
+| `Python đang chạy qua Rosetta` hoặc `Không tìm thấy GPU` | Cài Python 3.12 bản `arm64` từ `python.org` hoặc `brew install python@3.12`, xóa `.venv` rồi cài lại |
+| `Sai phiên bản thư viện` | Bật `source .venv/bin/activate` rồi chạy `python -m pip install -r requirements.lock` |
+| `Biến PYTORCH_ENABLE_MPS_FALLBACK đang bật` | Chạy `unset PYTORCH_ENABLE_MPS_FALLBACK` rồi chạy lại lệnh |
+| `Phép tính không đạt` hoặc `Mô hình trên mps khác CPU` | Cập nhật macOS, cài đúng `requirements.lock`, chạy lại; nếu vẫn lỗi thì gửi `logs/kiem_tra.json` |
+| `THIẾU DỮ LIỆU`, `sai SHA-256` hoặc `Không đủ đĩa trống` | Để nguyên tệp tải từ `Virtual_HE_GI` (gồm `SHA256SUMS.txt`) trong `Downloads` hoặc dùng `--tu`; nếu thiếu đĩa thì dọn đĩa hoặc đổi `data_dir` trong `config.json` |
+| Thiếu bộ nhớ GPU (`Bộ nhớ GPU dùng được là ...`, `out of memory`) | Đóng ứng dụng khác hoặc chạy ít mô hình hơn cùng lúc, rồi chạy lại lệnh cũ. Không giảm batch |
+| `Fold ... đang được train ở một cửa sổ khác.` | Lệnh vừa gõ đã tự thoát; không đóng mù quáng cửa sổ khác. Xem tiêu đề các cửa sổ Terminal hoặc chạy `lsof runs/fold_0/.lock` (đổi `0` thành số fold) và `ps -p PID -o pid,tty,command` để biết cửa sổ (`ttys...`) đang train và để chạy tiếp |
+| `DỪNG: loss hoặc trọng số không còn hữu hạn (NaN/Inf)` | Không đổi thiết lập; bản lưu tốt gần nhất vẫn còn trong `latest.pt`. Gửi `log.jsonl` và `non_finite.json` trong `runs/fold_k` |
+| `Không chạy tiếp vì dữ liệu hoặc thiết lập khác` / `Từ chối chạy tiếp` | Khôi phục đúng thiết lập và dữ liệu gốc của gói, không sửa tệp trong `runs`, rồi chạy lại |
+| `Mọi checkpoint đều hỏng` | Giữ nguyên thư mục `runs` của fold đó, không xóa tệp và báo cho nhóm |
