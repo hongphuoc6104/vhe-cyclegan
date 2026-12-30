@@ -25,6 +25,8 @@ Mỗi fold cho 8 tệp mạng sinh: ở các bước 10.250, 20.500, 30.750 và 
 
 **Thời gian:** trên A100, mỗi fold mất 4,8 giờ khi chạy một mình. Chưa có số đo trên Mac. Bốn mô hình chạy cùng lúc phải chia nhau GPU, nên mỗi mô hình sẽ chậm hơn khi chạy riêng.
 
+Máy Mac ít bộ nhớ (16 đến 24 GB) chỉ dùng để thử mã: làm theo [THU_TREN_MAC_IT_BO_NHO.md](THU_TREN_MAC_IT_BO_NHO.md), không theo các bước dưới đây.
+
 ## Cài đặt
 
 Đặt bốn repo cạnh nhau trong cùng một thư mục. Mở Terminal trong thư mục `vhe-cyclegan`:
