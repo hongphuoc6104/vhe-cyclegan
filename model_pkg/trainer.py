@@ -41,7 +41,7 @@ class StopFlag:
         if self.signum is not None:
             raise KeyboardInterrupt
         self.signum = signum
-        print("Đã nhận lệnh dừng: lưu checkpoint sau bước hiện tại...", flush=True)
+        print("Stop requested: saving checkpoint after current step...", flush=True)
 
 
 def train(settings, bank, run_dir, device, stop_after_steps):
@@ -59,7 +59,7 @@ def train(settings, bank, run_dir, device, stop_after_steps):
     if state is not None:
         start = restore(model, ema, state, device)
         del state
-        print(f"Chạy tiếp từ bước {start}/{total}.", flush=True)
+        print(f"Resuming from step {start}/{total}.", flush=True)
     trim_log(log_path, start)
     end = min(total, stop_after_steps) if stop_after_steps > 0 else total
     losses = {}
@@ -116,7 +116,7 @@ def train(settings, bank, run_dir, device, stop_after_steps):
                 if save:
                     state = pack(model, ema, n, settings, device)
                     if not all_finite({k: v for k, v in state.items() if k != "rng"}):
-                        stop_non_finite(run_dir, n, "trọng số, bộ tối ưu hoặc kho ảnh")
+                        stop_non_finite(run_dir, n, "weights, optimizer state, or image pool")
                     if milestone:
                         atomic_torch_save(run_dir / f"gen_{n:06d}_ema.pt", state["ema"])
                         atomic_torch_save(
@@ -126,7 +126,7 @@ def train(settings, bank, run_dir, device, stop_after_steps):
                     del state
                     last_save = time.monotonic()
                 if stop.signum is not None:
-                    print(f"Đã lưu ở bước {n}. Chạy lại đúng lệnh cũ để train tiếp.", flush=True)
+                    print(f"Saved at step {n}. Rerun the same command to resume.", flush=True)
                     if stop.signum == signal.SIGTERM:
                         raise SystemExit(143)
                     raise KeyboardInterrupt
@@ -134,7 +134,7 @@ def train(settings, bank, run_dir, device, stop_after_steps):
     expected = milestone_names(n, every)
     missing = [name for name in expected if not (run_dir / name).is_file()]
     if missing:
-        raise RuntimeError(f"Thiếu tệp mạng sinh đã xuất: {missing}.")
+        raise RuntimeError(f"Missing exported generator files: {missing}.")
     return {
         "completed": n >= total,
         "final_step": n,

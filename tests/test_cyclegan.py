@@ -159,7 +159,6 @@ class CycleGANTests(unittest.TestCase):
         diffs["python_rng"] = largest_difference(old["py_rng"], new["rng"]["python"])
         for name in ("gen_000025_ema.pt", "gen_000025_raw.pt", "gen_000050_ema.pt", "gen_000050_raw.pt"):
             diffs[name] = largest_difference(load(self.root / "old" / name), load(self.root / "new" / name))
-        print("largest difference from the original trainer:", json.dumps(diffs), flush=True)
         self.assertEqual(max(diffs.values()), 0.0)
 
     @unittest.skipUnless(ORIGINAL_CODE, "original code not supplied")
@@ -183,7 +182,6 @@ class CycleGANTests(unittest.TestCase):
         self.assertEqual(len(files), 8)
         for name in files:
             diffs[name] = largest_difference(load(self.root / "a" / name), load(self.root / "b" / name))
-        print("largest difference after two interruptions:", max(diffs.values()), flush=True)
         self.assertEqual(max(diffs.values()), 0.0, diffs)
         self.assertTrue(run(self.bank, self.root / "b")["completed"])
 
@@ -235,7 +233,7 @@ class CycleGANTests(unittest.TestCase):
             return data
 
         with mock.patch.object(trainer.BankSteps, "__getitem__", broken):
-            with self.assertRaisesRegex(FloatingPointError, "Checkpoint tốt gần nhất"):
+            with self.assertRaisesRegex(FloatingPointError, "Last valid checkpoint"):
                 run(self.bank, out)
         self.assertEqual(before, (out / "latest.pt").read_bytes())
         self.assertFalse((out / "gen_000006_ema.pt").exists())
@@ -265,7 +263,7 @@ class CycleGANTests(unittest.TestCase):
             run(self.bank, self.root / "b", lr=1e-4)
         for kind in ("mps", "cuda"):
             with mock.patch.object(adapter, "resolve_device", return_value=torch.device(kind)):
-                with self.assertRaisesRegex(ValueError, "đóng băng"):
+                with self.assertRaisesRegex(ValueError, "frozen"):
                     run(self.bank, self.root / "b")
 
     def test_changed_settings_refused_by_command_and_manifest(self):
@@ -330,7 +328,7 @@ class CycleGANTests(unittest.TestCase):
         state = load(out / "latest.pt")
         state["rng"]["device_type"] = "mps"
         torch.save(state, out / "latest.pt")
-        with self.assertRaisesRegex(RuntimeError, "thiết bị"):
+        with self.assertRaisesRegex(RuntimeError, "device"):
             run(self.bank, out)
 
     def test_upstream_license_kept(self):

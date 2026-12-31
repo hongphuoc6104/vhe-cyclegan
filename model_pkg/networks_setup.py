@@ -46,22 +46,22 @@ def network(model, name):
 
 def build_model(settings, device, run_dir):
     if torch.get_default_dtype() != torch.float32:
-        raise RuntimeError("Kiểu số mặc định của PyTorch phải là float32.")
+        raise RuntimeError("PyTorch default dtype must be float32.")
     opt = make_options(settings, device, run_dir)
     model = CycleGANModel(opt)
     model.setup(opt)
     owned = {id(p) for n in model.model_names for p in network(model, n).parameters()}
     held = {id(p) for o in model.optimizers for g in o.param_groups for p in g["params"]}
     if owned != held:
-        raise RuntimeError("Bộ tối ưu không giữ đúng trọng số sau khi chuyển sang thiết bị.")
+        raise RuntimeError("Optimizer parameters do not match model parameters after device transfer.")
     for n in model.model_names:
         for p in network(model, n).parameters():
             if p.device.type != device.type or p.dtype != torch.float32:
-                raise RuntimeError(f"Trọng số mạng {n} sai thiết bị hoặc sai kiểu số: {p.device}, {p.dtype}.")
+                raise RuntimeError(f"Network {n} has unexpected device or dtype: {p.device}, {p.dtype}.")
     for o in model.optimizers:
         for g in o.param_groups:
             if tuple(g["betas"]) != (settings["beta1"], settings["beta2"]) or g["lr"] != settings["lr"]:
-                raise RuntimeError("Bộ tối ưu không khớp thiết lập đã đóng băng.")
+                raise RuntimeError("Optimizer hyperparameters do not match frozen protocol.")
     return model
 
 

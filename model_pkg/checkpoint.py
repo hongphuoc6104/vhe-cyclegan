@@ -52,7 +52,7 @@ def restore(model, ema, state, device):
     for n in model.model_names:
         network(model, n).load_state_dict(state["nets"][n])
     if set(ema) != set(state["ema"]):
-        raise RuntimeError("Trung bình trượt trong checkpoint không khớp mạng sinh.")
+        raise RuntimeError("EMA state in checkpoint does not match generator.")
     for k, v in state["ema"].items():
         ema[k] = v.detach().to(device=device).clone()
     for o, sd in zip(model.optimizers, state["opts"], strict=True):
@@ -85,9 +85,9 @@ def all_finite(value):
 def stop_non_finite(run_dir, step, what):
     atomic_write_json(run_dir / "non_finite.json", {"step": step, "detail": what})
     raise FloatingPointError(
-        f"DỪNG: loss hoặc trọng số không còn hữu hạn (NaN/Inf), phát hiện ở bước {step}: {what}. "
-        f"Checkpoint tốt gần nhất vẫn được giữ trong {run_dir.name}/{LATEST}. "
-        "Không đổi thiết lập; hãy gửi lại log.jsonl và non_finite.json cho nhóm."
+        f"STOP: non-finite loss or weights (NaN/Inf) at step {step}: {what}. "
+        f"Last valid checkpoint preserved in {run_dir.name}/{LATEST}. "
+        "Do not change settings; keep log.jsonl and non_finite.json for review."
     )
 
 
@@ -106,16 +106,16 @@ def load_latest(run_dir, settings):
             state = torch.load(path, map_location="cpu", weights_only=False)
         except Exception as exc:
             errors.append(f"{path.name}: {exc}")
-            print(f"CẢNH BÁO: không đọc được {path.name}, thử bản trước đó.", flush=True)
+            print(f"WARNING: failed to read {path.name}, trying previous checkpoint.", flush=True)
             continue
         changed = difference(settings, state["settings"])
         if changed:
-            raise ValueError("Từ chối chạy tiếp: thiết lập khác checkpoint: " + "; ".join(changed))
+            raise ValueError("Resume refused: settings differ from checkpoint: " + "; ".join(changed))
         return state
     if errors:
-        raise RuntimeError("Mọi checkpoint đều hỏng, không tự train lại từ đầu: " + " | ".join(errors))
+        raise RuntimeError("All checkpoints are corrupted; refusing to restart from scratch: " + " | ".join(errors))
     if any(run_dir.glob("gen_*.pt")):
-        raise RuntimeError("Có tệp gen_*.pt nhưng thiếu latest.pt: thư mục chạy không đầy đủ, không ghi đè.")
+        raise RuntimeError("Found gen_*.pt without latest.pt; run directory is incomplete, refusing to overwrite.")
     return None
 
 

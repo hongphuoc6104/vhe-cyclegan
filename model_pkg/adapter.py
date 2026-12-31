@@ -39,11 +39,11 @@ def resolve_device(device_str):
 
 def preflight_check(repo_root=None, weights_dir=None, device="auto", allow_cpu_test=False):
     if resolve_device(device).type == "cpu" and not allow_cpu_test:
-        return {"ok": False, "messages": ["LỖI: không train bằng CPU."]}
+        return {"ok": False, "messages": ["ERROR: CPU training is not allowed."]}
     counts = parameter_counts()
     if counts != PARAMETERS:
-        return {"ok": False, "messages": [f"LỖI: số tham số mạng không đúng: {counts}"]}
-    return {"ok": True, "messages": [f"CycleGAN: 4 mạng, {sum(counts.values()):,} tham số, đúng thiết kế."]}
+        return {"ok": False, "messages": [f"ERROR: unexpected network parameter counts: {counts}"]}
+    return {"ok": True, "messages": [f"CycleGAN: 4 networks, {sum(counts.values()):,} parameters verified."]}
 
 
 def run_training(

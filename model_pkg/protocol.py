@@ -44,7 +44,7 @@ TEST_ONLY_KEYS = (
 
 def protocol_config(fold):
     if isinstance(fold, bool) or not isinstance(fold, int) or not 0 <= fold <= 4:
-        raise ValueError(f"Fold phải là số nguyên 0..4, nhận {fold!r}.")
+        raise ValueError(f"Fold must be an integer in 0..4, got {fold!r}.")
     return {"fold": fold, "seed": 2026 + fold, **FROZEN}
 
 
@@ -53,10 +53,10 @@ def settings_for_run(fold, device_type, test_overrides):
     if not test_overrides:
         return settings
     if device_type != "cpu":
-        raise ValueError("Từ chối chạy: thiết lập đã đóng băng; test_overrides chỉ dùng cho kiểm thử trên CPU.")
+        raise ValueError("Refused: protocol is frozen; test_overrides is allowed on CPU only.")
     bad = sorted(set(test_overrides) - set(TEST_ONLY_KEYS))
     if bad:
-        raise ValueError(f"Từ chối chạy: không được thay đổi thiết lập {bad}.")
+        raise ValueError(f"Refused: cannot override frozen settings {bad}.")
     settings.update(test_overrides)
     settings["test_only"] = True
     return settings
@@ -65,7 +65,7 @@ def settings_for_run(fold, device_type, test_overrides):
 def difference(expected, got):
     keys = sorted(set(expected) | set(got))
     return [
-        f"{k}: cần {expected.get(k)!r}, nhận {got.get(k)!r}"
+        f"{k}: expected {expected.get(k)!r}, got {got.get(k)!r}"
         for k in keys
         if k not in expected or k not in got or expected[k] != got[k]
     ]
