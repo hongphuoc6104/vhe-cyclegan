@@ -39,7 +39,6 @@ class BaseModel(ABC):
                 net = networks.init_net(net, opt.init_type, opt.init_gain, self.device)
                 net.to(self.device)
                 setattr(self, 'net' + name, net)
-        self.print_networks(opt.verbose)
         if self.isTrain:
             self.schedulers = [networks.get_scheduler(optimizer, opt) for optimizer in self.optimizers]
 
@@ -49,19 +48,6 @@ class BaseModel(ABC):
             if isinstance(name, str):
                 errors_ret[name] = float(getattr(self, 'loss_' + name).detach())
         return errors_ret
-
-    def print_networks(self, verbose):
-        print('---------- Networks initialized -------------')
-        for name in self.model_names:
-            if isinstance(name, str):
-                net = getattr(self, 'net' + name)
-                num_params = 0
-                for param in net.parameters():
-                    num_params += param.numel()
-                if verbose:
-                    print(net)
-                print(f'[Network {name}] Total number of parameters : {num_params / 1000000.0:.3f} M')
-        print('-----------------------------------------------')
 
     def set_requires_grad(self, nets, requires_grad=False):
         if not isinstance(nets, list):

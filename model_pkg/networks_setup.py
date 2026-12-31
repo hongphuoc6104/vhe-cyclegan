@@ -36,7 +36,6 @@ def make_options(settings, device, run_dir):
         epoch_count=1,
         n_epochs=100,
         n_epochs_decay=100,
-        verbose=False,
     )
 
 
